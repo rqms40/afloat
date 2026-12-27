@@ -1,9 +1,9 @@
 # Afloat
 
-A job application tracker with no database and no account. Every application is a tag in the sea: the longer you hear nothing, the deeper it sinks. Log a follow-up and it rises back to the surface.
+A job application tracker with no database and no account. Every application has a depth: the longer you hear nothing, the deeper it sinks. Log a follow-up and it rises back to the surface.
 
-- **Depth is days of silence.** Under a week is fresh, one to two weeks is going quiet, two to four is sinking, a month or more is deep. An upcoming interview or deadline holds a tag at the surface.
-- **Four stages.** To apply, Applied, Interviewing, Offer. Drag between them, or open a tag and pick one.
+- **Depth is days of silence.** Under a week is fresh, one to two weeks is going quiet, two to four is sinking, a month or more is deep. An upcoming interview or deadline holds an application at the surface.
+- **Four stages.** To apply, Applied, Interviewing, Offer. Drag between them, or open one and pick a stage.
 - **Paste a job link** and the company name is guessed from it, without fetching anything.
 - **List view** with search, closed applications and how many turned into interviews.
 - **Shortcuts:** `n` adds an application, `/` searches.

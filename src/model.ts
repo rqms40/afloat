@@ -45,7 +45,7 @@ const isDate = (s: unknown): s is string =>
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5)
 export const addDays = (s: string, n: number) => new Date(Date.parse(s) + n * 864e5).toISOString().slice(0, 10)
 export const showDate = (s: string) =>
-  new Date(s + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(s.slice(0, 4) !== today().slice(0, 4) && { year: 'numeric' }) })
+  new Date(s + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(Math.abs(daysBetween(today(), s)) > 300 && { year: 'numeric' }) })
 
 export const lastTouch = (a: Application) => a.log.reduce((m, l) => (l.at > m ? l.at : m), '')
 

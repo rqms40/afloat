@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   companyFromUrl, lastTouch, OUTCOME_NAME, OUTCOMES, safeUrl, showDate, STAGE_NAME, STAGES, today, touch, type Application, type Outcome, type Stage,
 } from './model.ts'
+import { Icon } from './Icons.tsx'
 
 type Props = {
   app: Application
@@ -64,7 +65,7 @@ export function Editor({ app, isNew, onSave, onDelete, onClose }: Props) {
       <form onSubmit={submit}>
         <header>
           <h2 id="sheet-title">{isNew ? 'Add an application' : app.company}</h2>
-          <button type="button" className="quiet" onClick={leave}>Close</button>
+          <button type="button" className="x" aria-label="Close" onClick={leave}><Icon name="close" /></button>
         </header>
 
         <div className="body">
@@ -83,7 +84,7 @@ export function Editor({ app, isNew, onSave, onDelete, onClose }: Props) {
           </div>
 
           <fieldset>
-            <legend>Where is it?</legend>
+            <legend>Stage</legend>
             <div className="pick">
               {STAGES.map((s: Stage) => (
                 <label key={s}><input type="radio" name="stage" checked={!d.outcome && d.stage === s} onChange={() => set({ stage: s, outcome: undefined })} /><span>{STAGE_NAME[s]}</span></label>
@@ -109,7 +110,7 @@ export function Editor({ app, isNew, onSave, onDelete, onClose }: Props) {
             <label htmlFor="f-next">Next date
               <input id="f-next" type="date" value={d.nextDate} onChange={(e) => set({ nextDate: e.target.value })} />
             </label>
-            <label htmlFor="f-nexttext">What happens then
+            <label htmlFor="f-nexttext">Next step
               <input id="f-nexttext" autoComplete="off" placeholder="Phone screen, deadline…" value={d.nextText} onChange={(e) => set({ nextText: e.target.value })} />
             </label>
           </div>
@@ -126,9 +127,9 @@ export function Editor({ app, isNew, onSave, onDelete, onClose }: Props) {
 
           {!isNew && (
             <section className="history">
-              <h3>What's happened</h3>
+              <h3>History</h3>
               <div className="two log-add">
-                <label htmlFor="f-log">Add something
+                <label htmlFor="f-log">Log an update
                   <input id="f-log" autoComplete="off" placeholder="Emailed Sam, they replied…" value={note} onChange={(e) => setNote(e.target.value)} />
                 </label>
                 <label htmlFor="f-logat">On

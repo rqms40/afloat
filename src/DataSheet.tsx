@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { daysBetween, pack, parseApps, showDate, toCsv, today, type Application } from './model.ts'
+import { Icon } from './Icons.tsx'
 
 type Props = {
   apps: Application[]
@@ -51,7 +52,7 @@ export function DataSheet({ apps, backup, onBackup, onImport, onErase, onClose }
     <dialog ref={ref} className="sheet" aria-labelledby="data-title" onClose={onClose} onMouseDown={(e) => { if (e.target === e.currentTarget) ref.current?.close() }}>
       <header>
         <h2 id="data-title">Your data</h2>
-        <button className="quiet" onClick={() => ref.current?.close()}>Close</button>
+        <button className="x" aria-label="Close" onClick={() => ref.current?.close()}><Icon name="close" /></button>
       </header>
       <div className="body">
         <p>Your applications are saved in this browser on this device, and nowhere else. Clearing your browsing data erases them, and Safari may clear them after a week without a visit, so keep a backup.</p>

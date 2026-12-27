@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type DragEvent } from 'react'
-import { Boat, Buoy, Fish, Seabed, Sky, Waves } from './Art.tsx'
 import { DataSheet } from './DataSheet.tsx'
 import { Editor } from './Editor.tsx'
+import { Icon, Mark, StageTag } from './Icons.tsx'
 import {
   blank, daysBetween, isHeld, lastTouch, merge, OUTCOME_NAME, quietDays, reached, samples, showDate, STAGE_NAME, STAGES, today, touch, unpack, zoneOf, ZONES,
   type Application, type Stage,
@@ -93,17 +93,17 @@ export function App() {
     if (a.stage !== s) put(touch(a, s === 'applied' ? 'Applied' : `Moved to ${STAGE_NAME[s]}`, s), `${a.company} moved to ${STAGE_NAME[s]}`)
   }
 
-  const headline = !open.length ? (apps.length ? 'All clear on the water' : 'Keep your job search afloat')
-    : quiet ? `${word(quiet)} ${quiet === 1 ? 'is' : 'are'} going under` : 'Everything is afloat'
-  const sub = !open.length ? (apps.length ? 'Nothing open right now. Add the next one when you send it.' : 'Every application floats here. The longer you hear nothing, the deeper it sinks.')
-    : quiet ? 'No word for a week or more. Follow up and it rises back to the surface.' : 'Nothing you sent has been quiet for a week.'
+  const headline = !open.length ? (apps.length ? 'Nothing open right now' : 'See which applications are going quiet')
+    : quiet ? `${word(quiet)} application${quiet === 1 ? ' has' : 's have'} gone quiet` : 'Nothing has gone quiet'
+  const sub = !open.length ? (apps.length ? 'Add the next one when you send it.' : 'Afloat tracks your job search by silence. The longer you hear nothing, the deeper an application sinks, so you always know who to chase next.')
+    : quiet ? 'No word for a week or more. Log a follow-up and it returns to the surface.' : 'Everything you sent has moved in the last week.'
+  const upcoming = open.filter((a) => isHeld(a)).sort((a, b) => a.nextDate.localeCompare(b.nextDate)).slice(0, 3)
 
   const card = (a: Application) => {
-    const z = zoneOf(a)
     const late = !!a.nextDate && !isHeld(a)
     return (
       <article
-        key={a.id} className={`tag ${a.stage}${drag === a.id ? ' dragging' : ''}`} style={{ viewTransitionName: a.id } as CSSProperties}
+        key={a.id} className={drag === a.id ? 'card dragging' : 'card'} style={{ viewTransitionName: a.id } as CSSProperties}
         draggable={!narrow}
         onDragStart={(e) => { e.dataTransfer.setData('text/plain', a.company); e.dataTransfer.effectAllowed = 'move'; setDrag(a.id) }}
         onDragEnd={() => { setDrag(null); setOver(null) }}
@@ -112,11 +112,14 @@ export function App() {
           <strong>{a.company}</strong>
           {a.role && <span>{a.role}</span>}
         </button>
-        {a.nextDate && <p className={late ? 'flag late' : 'flag'}>{nextLabel(a)}</p>}
-        <p className="meta">{narrow && <b>{STAGE_NAME[a.stage]}</b>}<span>{quietLabel(a)}</span></p>
-        {a.stage === 'saved'
-          ? <button className="lift" onClick={() => move(a, 'applied')}>I applied</button>
-          : z > 0 && <button className="lift" onClick={() => put(touch(a, 'Followed up'), `${a.company} is back at the surface`)}>I followed up</button>}
+        {a.nextDate && <p className={late ? 'due late' : 'due'}><Icon name="date" /><span>{nextLabel(a)}</span></p>}
+        {narrow && <StageTag stage={a.stage} />}
+        <div className="foot">
+          <span>{quietLabel(a)}</span>
+          {a.stage === 'saved'
+            ? <button className="lift" aria-label={`I applied to ${a.company}`} onClick={() => move(a, 'applied')}><Icon name="check" />I applied</button>
+            : zoneOf(a) > 0 && <button className="lift" aria-label={`Log a follow-up with ${a.company}`} onClick={() => put(touch(a, 'Followed up'), `${a.company} is back at the surface`)}><Icon name="up" />Log follow-up</button>}
+        </div>
       </article>
     )
   }
@@ -133,31 +136,29 @@ export function App() {
 
   const sea = (
     <main className="sea">
-      <div className="surface">
-        <div className="lanes">
-          {STAGES.map((s) => {
-            const n = shown.filter((a) => a.stage === s).length
-            const inner = <><Buoy stage={s} /><span className="name">{STAGE_NAME[s]}</span><span className="n">{n}</span></>
-            return narrow
-              ? <button key={s} className={`lane ${s}`} aria-pressed={lane === s} onClick={() => setLane(lane === s ? null : s)}>{inner}</button>
-              : <h2 key={s} className={`lane ${s}`} {...drop(s)}>{inner}</h2>
-          })}
-        </div>
+      <div className="lanes">
+        {STAGES.map((s) => {
+          const inner = <><span>{STAGE_NAME[s]}</span><span className="n">{shown.filter((a) => a.stage === s).length}</span></>
+          return narrow
+            ? <button key={s} className="lane" aria-pressed={lane === s} onClick={() => setLane(lane === s ? null : s)}>{inner}</button>
+            : <h2 key={s} className="lane" {...drop(s)}>{inner}</h2>
+        })}
       </div>
-      <Waves />
-      {ZONES.map((z, i) => {
-        const here = shown.filter((a) => zoneOf(a) === i).sort((a, b) => (isHeld(a) ? a.nextDate : '9999').localeCompare(isHeld(b) ? b.nextDate : '9999') || quietDays(a) - quietDays(b) || a.company.localeCompare(b.company))
-        const inLane = lane && narrow ? here.filter((a) => a.stage === lane) : here
-        return (
-          <section key={z.name} className={`zone z${i}${inLane.length ? '' : ' none'}`} aria-label={`${z.name}, ${z.note.toLowerCase()}`}>
-            <div className="depth"><b>{z.name}</b><span>{z.note}</span></div>
-            {narrow
-              ? <div className="cell">{inLane.map(card)}</div>
-              : STAGES.map((s) => <div key={s} className={over === s ? 'cell over' : 'cell'} {...drop(s)}>{here.filter((a) => a.stage === s).map(card)}</div>)}
-            {i > 0 && <Fish n={i} />}
-          </section>
-        )
-      })}
+      <div className="water">
+        {ZONES.map((z, i) => {
+          const here = shown.filter((a) => zoneOf(a) === i)
+            .sort((a, b) => (isHeld(a) ? a.nextDate : '9999').localeCompare(isHeld(b) ? b.nextDate : '9999') || quietDays(a) - quietDays(b) || a.company.localeCompare(b.company))
+          const inLane = lane && narrow ? here.filter((a) => a.stage === lane) : here
+          return (
+            <section key={z.name} className={`zone z${i}${inLane.length ? '' : ' none'}`} aria-label={`${z.name}, ${z.note.toLowerCase()}`}>
+              <div className="depth"><b>{z.name}</b><span>{z.note}</span></div>
+              {narrow
+                ? <div className="cell">{inLane.map(card)}</div>
+                : STAGES.map((s) => <div key={s} className={over === s ? 'cell over' : 'cell'} {...drop(s)}>{here.filter((a) => a.stage === s).map(card)}</div>)}
+            </section>
+          )
+        })}
+      </div>
     </main>
   )
 
@@ -185,9 +186,9 @@ export function App() {
             <li key={a.id}>
               <button onClick={() => setEdit(a)}>
                 <span className="who"><strong>{a.company}</strong><span>{a.role}</span></span>
-                <span className={`chip ${a.outcome ? 'closed' : a.stage}`}>{a.outcome ? OUTCOME_NAME[a.outcome] : STAGE_NAME[a.stage]}</span>
+                {a.outcome ? <span className="stage">{OUTCOME_NAME[a.outcome]}</span> : <StageTag stage={a.stage} />}
                 <span className="when">{a.outcome ? `Closed ${showDate(lastTouch(a))}` : quietLabel(a)}</span>
-                <span className="then">{!a.outcome && a.nextDate ? nextLabel(a) : ''}</span>
+                <span className={a.nextDate && !isHeld(a) ? 'then late' : 'then'}>{!a.outcome && a.nextDate ? nextLabel(a) : ''}</span>
               </button>
             </li>
           ))}
@@ -200,21 +201,20 @@ export function App() {
 
   return (
     <div className={apps.length ? 'app' : 'app first'}>
-      <header className="sky">
-        <Sky />
+      <header className="top">
         <nav aria-label="Main">
-          <span className="brand">Afloat</span>
+          <span className="brand"><Mark />Afloat</span>
           {apps.length > 0 && (
             <>
               <div className="switch" role="group" aria-label="View">
-                <button aria-pressed={view === 'sea'} onClick={() => setView('sea')}>Sea</button>
+                <button aria-pressed={view === 'sea'} onClick={() => setView('sea')}>Depth</button>
                 <button aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
               </div>
-              <input id="search" type="search" placeholder="Search" aria-label="Search applications" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <div className="search"><Icon name="search" /><input id="search" type="search" placeholder="Search" aria-label="Search applications" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
             </>
           )}
           <button className="plain" onClick={() => setData(true)}>Your data{stale && <em>Back up</em>}</button>
-          {apps.length > 0 && <button className="main" aria-label="Add application" onClick={() => setEdit(blank())}>Add<span className="long"> application</span></button>}
+          {apps.length > 0 && <button className="main" aria-label="Add application" onClick={() => setEdit(blank())}><Icon name="plus" />Add<span className="long"> application</span></button>}
         </nav>
         <div className="hero">
           <div>
@@ -223,36 +223,55 @@ export function App() {
             {!apps.length && (
               <div className="start">
                 <button className="main big" onClick={() => setEdit(blank())}>Add your first application</button>
-                <button className="plain big" onClick={() => commit(() => samples())}>Look around with examples</button>
+                <button className="plain big" onClick={() => commit(() => samples())}>Explore with examples</button>
               </div>
             )}
             {hasSamples && (
-              <p className="sample">Some of these are made-up examples. <button onClick={() => commit((a) => a.filter((x) => !x.sample), 'Examples cleared')}>Clear examples</button></p>
+              <p className="sample">You're looking at made-up examples. <button onClick={() => commit((a) => a.filter((x) => !x.sample), 'Examples cleared')}>Clear examples</button></p>
             )}
           </div>
-          <Boat />
+          {upcoming.length > 0 && (
+            <section className="next-up" aria-labelledby="next-h">
+              <h2 id="next-h">Coming up</h2>
+              <ul>{upcoming.map((a) => (
+                <li key={a.id}><button onClick={() => setEdit(a)}>
+                  <time dateTime={a.nextDate}>{showDate(a.nextDate)}</time>
+                  <span><strong>{a.nextText || 'Date set'}</strong><span>{a.company}</span></span>
+                </button></li>
+              ))}</ul>
+            </section>
+          )}
         </div>
       </header>
 
       {!apps.length ? (
         <main className="sea intro">
-          <Waves />
-          {[
-            ['Add it when you send it', 'Paste the job link. A company name is enough to start.'],
-            ['Silence makes it sink', 'After a week it drifts down. After a month it is in the deep.'],
-            ['Follow up and it rises', 'Tap "I followed up" and it comes back to the surface.'],
-          ].map(([h, p], i) => <section key={h} className={`zone z${i}`}><div><h2>{h}</h2><p>{p}</p></div><Fish n={i + 1} /></section>)}
+          <div className="water">
+            {([
+              ['Add it when you send it', 'Paste the job link and Afloat suggests the company. That is enough to start.', 'Kestrel Maps', 'Frontend engineer', 'Active today', ''],
+              ['Silence makes it sink', 'After a week it starts to drop. After a month it is in the deep.', 'Oatfield Studio', 'Design engineer', '9 days quiet', 'Log follow-up'],
+              ['Follow up and it rises', 'Log a follow-up and it returns to the surface. Upcoming interviews hold it there.', 'Harbour Health', 'UX engineer', '34 days quiet', 'Log follow-up'],
+            ] as const).map(([h, p, company, role, days, act], i) => (
+              <section key={h} className={`zone z${[0, 1, 3][i]}`}>
+                <div><h2>{h}</h2><p>{p}</p></div>
+                <div className="card demo" aria-hidden="true">
+                  <div className="open"><strong>{company}</strong><span>{role}</span></div>
+                  <div className="foot"><span>{days}</span>{act && <span className="lift"><Icon name="up" />{act}</span>}</div>
+                </div>
+              </section>
+            ))}
+          </div>
         </main>
       ) : view === 'sea' ? (
         <>
-          {q && !shown.length && <p className="nomatch" role="status">Nothing open matches "{query.trim()}". Closed ones are in the list.</p>}
+          {q && !shown.length && <p className="nomatch" role="status">Nothing open matches "{query.trim()}". Closed applications are in the list.</p>}
           {sea}
         </>
       ) : list}
 
-      <footer className={view === 'list' && apps.length ? 'floor flat' : 'floor'}>
-        <Seabed />
-        <p>Saved only in this browser. No account, no server, no tracking. <button onClick={() => setData(true)}>Back up or move your data</button></p>
+      <footer className="floor">
+        <p>Saved only in this browser. No account, no tracking.</p>
+        <button onClick={() => setData(true)}>Back up or move your data</button>
       </footer>
 
       {edit && (
