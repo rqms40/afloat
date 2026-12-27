@@ -236,3 +236,7 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
   .intro .fish { width: 64px; margin-right: 0; flex: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+[hidden] { display: none !important; }
+.sheet header { position: sticky; top: 0; z-index: 2; }
+.seabed { margin-bottom: -2px; }
+.floor p { position: relative; background: var(--sand); }
